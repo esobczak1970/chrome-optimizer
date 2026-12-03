@@ -3,8 +3,8 @@ module github.com/esobczak1970/chrome-optimizer
 go 1.27.4
 
 require (
-	github.com/chromedp/cdproto v0.160.8
-	github.com/chromedp/chromedp v0.24.0
+	github.com/chromedp/cdproto v0.160.12
+	github.com/chromedp/chromedp v0.24.1
 	gopkg.in/yaml.v3 v3.0.1
 )
 
