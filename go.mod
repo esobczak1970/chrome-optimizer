@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/chromedp/cdproto v0.161.2
-	github.com/chromedp/chromedp v0.24.1
+	github.com/chromedp/chromedp v0.24.6
 	gopkg.in/yaml.v3 v3.0.1
 )
 
