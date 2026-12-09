@@ -164,10 +164,9 @@ func (c *Client) withTargetSession(ctx context.Context, avoidID string, visit fu
 		return visit(ctx, []Tab{})
 	}
 
-	// Version 0.21 uses chromedp/remote and the typed cdproto Call API.
-	// NoModifyURL prevents a second HTTP URL-resolution request; the browser
-	// debugger URL was validated above as local and on the expected port.
-	allocatorCtx, cancelAllocator := remote.NewAllocator(ctx, ws.String(), remote.NoModifyURL)
+	// A complete browser WebSocket URL is dialed directly in chromedp v0.24.6.
+	// Keep our loopback, port, and path checks above as the discovery boundary.
+	allocatorCtx, cancelAllocator := remote.NewAllocator(ctx, ws.String())
 	defer cancelAllocator()
 	tabCtx, cancelTab := chromedp.NewContext(allocatorCtx,
 		chromedp.WithTargetID(target.ID(bootstrapID)),
