@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -147,5 +148,43 @@ func TestUnavailableCDPDisplaysLaunchInstructions(t *testing.T) {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("missing actionable error substring %q in %v", want, err)
 		}
+	}
+}
+
+func TestDiscoverDialsValidatedBrowserWebSocketDirectly(t *testing.T) {
+	const browserPath = "/devtools/browser/synthetic"
+	var versionRequests, listRequests, upgrades atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/json/version":
+			versionRequests.Add(1)
+			fmt.Fprintf(w, `{"webSocketDebuggerUrl":"ws://%s%s"}`, r.Host, browserPath)
+		case "/json/list":
+			listRequests.Add(1)
+			fmt.Fprint(w, `[{"id":"existing-page","type":"page"}]`)
+		case browserPath:
+			if !strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+				t.Errorf("expected a WebSocket upgrade to the validated browser path")
+			}
+			upgrades.Add(1)
+			// Stop at the handshake. No real browser or tabs are accessed.
+			http.Error(w, "synthetic handshake refusal", http.StatusServiceUnavailable)
+		default:
+			t.Errorf("unexpected discovery request %s", r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	client, err := NewClient(server.URL, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tabs, err := client.Discover(context.Background())
+	if err == nil || len(tabs) != 0 {
+		t.Fatalf("expected failed handshake and no tabs; got tabs %v, err %v", tabs, err)
+	}
+	if versionRequests.Load() != 1 || listRequests.Load() != 1 || upgrades.Load() != 1 {
+		t.Fatalf("expected one discovery command per path and one direct WebSocket upgrade, got version=%d, list=%d, upgrades=%d",
+			versionRequests.Load(), listRequests.Load(), upgrades.Load())
 	}
 }
