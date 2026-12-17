@@ -85,6 +85,19 @@ signal path is exposed**, even behind an override flag.
    restarting. Verify failures are clear and existing tabs remain open.
 6. Check `make run` again for stable TargetIDs and no unexpected closures.
 
-The container development environment cannot substitute for those real
-Chrome/macOS checks. All of this feature remains **unverified for real
-freeze/resume behavior** until the smoke test is run.
+### Verified disposable-profile run
+
+On December 16, 2026, macOS arm64 with Go 1.27.5 and Chrome 159.0.8154.59
+(headless, dedicated temporary profiles) passed this smoke test on revision
+`b790ffd24b7f5712ceb40bffb7a3e394b2d3ab55`. Two loopback fixture pages
+sent timer heartbeats to a local recorder. The CLI refused the visible
+page, paused the hidden page's heartbeat while the helper kept sending,
+and restored the hidden page's heartbeat on resume. Repeating the
+requests against the other background page preserved the open pages and
+their IDs. A closed target and an old ID after browser restart failed
+without affecting the surviving or new fixture page.
+
+This qualifies the explicit CDP tab-lifecycle scope on that Chrome build
+only. It is not a desktop-window or multi-version certification, and does
+not establish any memory reduction or renderer PID ownership. Process
+signals remain disabled and are not part of the supported CDP release.
